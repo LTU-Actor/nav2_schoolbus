@@ -1,7 +1,7 @@
-image: slam_map_20260407_125915.pgm
+image: nav2_map_20260411_090343.pgm
 mode: trinary
 resolution: 0.050
-origin: [-1.901, -3.297, 0]
+origin: [-1.731, -3.525, 0]
 negate: 0
 occupied_thresh: 0.65
 free_thresh: 0.196

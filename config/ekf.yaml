@@ -5,8 +5,8 @@ ekf_filter_node_odom:
         frequency: 15.0
         sensor_timeout: 0.2
         two_d_mode: true
-        transform_timeout: 0.01
-        transform_time_offset: 0.3  # larger offset ensures TF buffer has entries before AND after scan timestamp; at 15Hz EKF, entry N-5 lands ~35ms before scan time
+        transform_timeout: 0.2
+        transform_time_offset: 0.2  # cross-machine latency compensation: Pi scan timestamps arrive behind laptop clock; offset publishes TF ahead so SLAM Toolbox always finds valid TF at scan timestamp
         print_diagnostics: true
         debug: false
         publish_tf: true
@@ -31,18 +31,20 @@ ekf_filter_node_odom:
         odom0_relative: false
         # odom0_pose_rejection_threshold: 1.5
 
-        # BNO085 — angular velocity only (gyro smoothing between KISS-ICP updates)
-        # Re-enabled: earlier oscillation was caused by duplicate velodyne drivers, not IMU conflict
-        imu0: /imu/BNO085_filtered
-        imu0_config: [false, false, false,
-                      false, false, false,
-                      false, false, false,
-                      true,  true,  true,
-                      false, false, false]
-        imu0_queue_size: 10
-        imu0_differential: false
-        imu0_relative: false
-        imu0_remove_gravitational_acceleration: false
+        # BNO085 — angular velocity only (gyro, no orientation fusion)
+        #* Safe to fuse: angular velocity has no absolute reference frame — no yaw conflict with KISS-ICP.
+        #* Provides ~90 Hz yaw rate between 10 Hz KISS-ICP updates → smoother heading interpolation.
+        # imu0: /imu/BNO085_filtered
+        # # prettier-ignore
+        # imu0_config: [false, false, false, # position: no
+        #               false, false, false, # orientation: no (BNO085 absolute yaw conflicts with KISS-ICP relative frame)
+        #               false, false, false, # linear velocity: no
+        #               true,  true,  true,  # angular velocity: YES — gyro, no reference frame
+        #               false, false, false] # linear acceleration: no
+        # imu0_queue_size: 10
+        # imu0_differential: false
+        # imu0_relative: false
+        # imu0_remove_gravitational_acceleration: false
 
         # # IMU - BMI088
         # # DOES NOT adapt for gravity
@@ -81,18 +83,18 @@ ekf_filter_node_odom:
         # imu0_remove_gravitational_acceleration: false
 
         #! RESET TO imu1 IF USING TWO IMUS
-        # # IMU - LSM6DSOX (no serial publisher configured — use BNO085 instead)
-        # imu0: /imu/LSM6DSOX_filtered
-        # # prettier-ignore
-        # imu0_config: [false, false, false, # x, y, z position
-        #               true, true, true, # roll, pitch, yaw
-        #               false, false, false, # x, y, z velocity
-        #               false, false, false, # roll, pitch, yaw velocity
-        #               false, false, false] # x, y, z acceleration
-        # imu0_queue_size: 100
-        # imu0_differential: true
-        # imu0_relative: false
-        # imu0_remove_gravitational_acceleration: true
+        # IMU - LSM6DSOX (no serial publisher configured — use BNO085 instead)
+        imu0: /imu/LSM6DSOX_filtered
+        # prettier-ignore
+        imu0_config: [false, false, false, # x, y, z position
+                      false, false, false, # roll, pitch, yaw
+                      false, false, false, # x, y, z velocity
+                      true, true, true, # roll, pitch, yaw velocity
+                      false, false, false] # x, y, z acceleration
+        imu0_queue_size: 10
+        imu0_differential: false
+        imu0_relative: false
+        imu0_remove_gravitational_acceleration: true
         # initial_estimate_covariance: [1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6]
 
 ### GLOBAL EKF ###
@@ -119,7 +121,7 @@ ekf_filter_node_map:
         odom0: /kiss/odometry
         # prettier-ignore
         odom0_config: [true, true, true, # !x, !y, z position
-                       true, true, true, # roll, pitch, !yaw
+                       false, false, true, # roll, pitch, !yaw
                        false, false, false, # !x, !y, z velocity
                        false, false, false, # roll, pitch, !yaw velocity
                        false, false, false] # x, y, z acceleration
@@ -168,37 +170,34 @@ ekf_filter_node_map:
         imu0: /imu/LSM6DSOX_filtered
         # prettier-ignore
         imu0_config: [false, false, false, # x, y, z position
-                      true, true, true, # roll, pitch, yaw
+                      false, false, false, # roll, pitch, yaw
                       false, false, false, # x, y, z velocity
-                      false, false, false, # roll, pitch, yaw velocity
+                      true, true, true, # roll, pitch, yaw velocity
                       false, false, false] # x, y, z acceleration
-        imu0_queue_size: 100
-        imu0_differential: true
+        imu0_queue_size: 10
+        imu0_differential: false
         imu0_relative: false
-        # imu0_pose_rejection_threshold: 1.5
-        # imu0_twist_rejection_threshold: 1.5
-        # imu0_linear_acceleration_rejection_threshold: 1.5
         imu0_remove_gravitational_acceleration: true
         # initial_estimate_covariance: [1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6]
-        
+
         # # GPS input
-        # odom1: /odometry/gps
-        # # prettier-ignore
-        # odom1_config: [true, true, false, # !x, !y, z position
-        #                  false, false, false, # roll, pitch, yaw
-        #                  false, false, false, # x, y, z velocity
-        #                  false, false, false, # roll, pitch, yaw velocity
-        #                  false, false, false] # x, y, z acceleration
-        # odom1_queue_size: 10
-        # odom1_differential: false
-        # odom1_relative: false
+        odom1: /odometry/gps
+        # prettier-ignore
+        odom1_config: [true, true, false, # !x, !y, z position
+                         false, false, true, # roll, pitch, yaw
+                         false, false, false, # x, y, z velocity
+                         false, false, false, # roll, pitch, yaw velocity
+                         false, false, false] # x, y, z acceleration
+        odom1_queue_size: 10
+        odom1_differential: false
+        odom1_relative: false
         # initial_estimate_covariance: [1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6,1e-6]
 
 ### NAVSAT TRANSFORM ###
 navsat_transform:
     ros__parameters:
         use_sim_time: false
-        frequency: 0.2
+        frequency: 0.3
         delay: 5.0
         magnetic_declination_radians: 0.1315 # Detroit, MI
         yaw_offset: 1.570796327 # Uncomment if IMU reads 0 facing magnetic north, not east

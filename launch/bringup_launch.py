@@ -44,8 +44,8 @@ def launch_pointcloud_to_scan():
         parameters=[{
             'target_frame': '3d_lidar_link',
             'transform_tolerance': 0.2,
-            'min_height': -0.05,
-            'max_height': 0.20,
+            'min_height': -0.20,
+            'max_height': 0.50,
             'angle_min': -math.pi,
             'angle_max': math.pi,
             'angle_increment': math.pi / 180.0,
@@ -73,7 +73,7 @@ def launch_kiss_lidar_odometry():
             'topic': '/velodyne_points',
             'lidar_odom_frame': 'odom',
             'base_frame': 'base_footprint',
-            'publish_odom_tf': 'false',
+            'publish_odom_tf': 'true',
             'config_file': kiss_icp_config,
         }.items()
     )
@@ -239,7 +239,7 @@ def generate_launch_description():
     # SLAM Toolbox activates in ~3 s but needs several LiDAR sweeps before it publishes TF;
     # 15 s gives comfortable margin on a loaded Raspberry Pi.
     delayed_navigation_cmd = TimerAction(
-        period=25.0,
+        period=15.0,
         actions=[
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(os.path.join(launch_dir, "navigation_launch.py")),

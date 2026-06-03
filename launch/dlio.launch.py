@@ -19,7 +19,7 @@ def generate_launch_description():
         parameters=[dlio_yaml_path, dlio_params_yaml_path],
         remappings=[
             ("pointcloud", "/velodyne_points"),
-            ("imu", "/imu/BMI088_data"),
+            ("imu", "/imu/LSM6DSOX_filtered"),
             ("odom", "dlio/odom"),
             ("pose", "dlio/pose"),
             ("path", "dlio/path"),

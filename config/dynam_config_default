@@ -1,0 +1,15 @@
+image_topic: /routecam/image_raw
+start_type_description_service: true
+use_sim_time: false
+white_mask.hue_h: 255
+white_mask.hue_l: 100
+white_mask.sat_h: 120
+white_mask.sat_l: 0
+white_mask.val_h: 255
+white_mask.val_l: 220
+yellow_mask.hue_h: 30
+yellow_mask.hue_l: 0
+yellow_mask.sat_h: 255
+yellow_mask.sat_l: 100
+yellow_mask.val_h: 255
+yellow_mask.val_l: 150
